@@ -10,13 +10,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Archivo:wght@600;700&display=swap">
 <style>
-/* VOICE everyday tool, practice before a talk
-   IDEA a studio prompter: black glass, a reading line, a red tally light when live
-   PICTURE the script itself, scrolling large past the reading line
+/* VOICE everyday tool, rehearsal before a talk
+   IDEA a studio prompter: black glass, a reading line, a red tally light when the mic is live
+   PICTURE the script itself, following your voice past the reading line
    COLOUR paper white / graphite editor, black prompter glass, tally red #e5342b
    TYPE Archivo 700 for titles, Atkinson Hyperlegible for script and UI
-   LAYOUT editor fills the screen with a slim stats + controls bar; prompter is full screen with a bottom control strip */
-:root{color-scheme:light dark;--bg:light-dark(#f7f7f5,#141414);--panel:light-dark(#ffffff,#1d1d1d);--ink:light-dark(#151515,#ececec);--muted:light-dark(#5d5d5d,#a3a3a3);--line:light-dark(#dcdcd8,#333);--tally:#e5342b;--cue:light-dark(#b0261e,#ff7a6e)}
+   LAYOUT editor fills the screen with mode, stats and controls below; prompter is full screen with a bottom control strip */
+:root{color-scheme:light dark;--bg:light-dark(#f7f7f5,#141414);--panel:light-dark(#ffffff,#1d1d1d);--ink:light-dark(#151515,#ececec);--muted:light-dark(#5d5d5d,#a3a3a3);--line:light-dark(#dcdcd8,#333);--tally:#e5342b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -34,6 +34,11 @@ textarea{width:100%;height:100%;resize:none;background:var(--panel);border:1px s
 textarea:focus{outline:2px solid var(--tally);outline-offset:-1px}
 .stats{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:14px}
 .stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;background:var(--panel)}
+.seg button{border:0;background:none;border-radius:9px;padding:6px 12px;min-height:40px;cursor:pointer;color:var(--muted);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+select{min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 10px;font-size:16px;flex:1 1 170px}
 .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;align-items:end}
 label.f{display:grid;gap:4px;font-size:14px;color:var(--muted)}
 label.f span{display:flex;justify-content:space-between}
@@ -48,13 +53,15 @@ input[type=range]{width:100%;accent-color:var(--tally);height:28px}
 .hint{font-size:13px;color:var(--muted);margin:0}
 /* prompter */
 #stage{position:fixed;inset:0;background:#000;color:#fff;z-index:10;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-#stage[hidden]{display:none}
 #roll{position:absolute;left:0;right:0;top:0;will-change:transform}
-#text{margin:0 auto;font-family:"Atkinson Hyperlegible",system-ui,sans-serif;line-height:1.35;font-weight:700}
+#text{position:relative;margin:0 auto;font-family:"Atkinson Hyperlegible",system-ui,sans-serif;line-height:1.35;font-weight:700}
 #text p{margin:0 0 .8em}
-#text h2{font:700 .55em/1.2 Archivo,system-ui,sans-serif;color:#8a8a8a;margin:1.2em 0 .6em;letter-spacing:.01em}
+#text h2{font:700 .55em/1.2 Archivo,system-ui,sans-serif;color:#8a8a8a;margin:1.2em 0 .6em}
 #text .cue{color:#ff7a6e;font-weight:400;font-style:italic}
-#stage.mirror #roll{transform-origin:center}
+#text .w{transition:color .25s}
+#stage.voice #text .w.said{color:#8c8c8c}
+#stage.voice #text .w.miss{color:#ffb4ad;text-decoration:underline wavy rgba(255,122,110,.8);text-decoration-thickness:2px;text-underline-offset:.18em}
+#stage.voice #text .w.now{color:#fff;background:rgba(229,52,43,.32);border-radius:.12em;box-shadow:0 0 0 .08em rgba(229,52,43,.32)}
 .fade{position:absolute;left:0;right:0;pointer-events:none}
 .fade.t{top:0;height:var(--rl);background:linear-gradient(#000 0%,rgba(0,0,0,.4) 55%,rgba(0,0,0,0))}
 .fade.b{bottom:0;height:30%;background:linear-gradient(rgba(0,0,0,0),#000 90%)}
@@ -62,17 +69,30 @@ input[type=range]{width:100%;accent-color:var(--tally);height:28px}
 #rline::before,#rline::after{content:"";position:absolute;top:-9px;border:8px solid transparent}
 #rline::before{left:6px;border-left-color:var(--tally)}
 #rline::after{right:6px;border-right-color:var(--tally)}
-#hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));font:14px "Atkinson Hyperlegible",system-ui,sans-serif;color:#bbb;font-variant-numeric:tabular-nums;pointer-events:none}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));font:14px "Atkinson Hyperlegible",system-ui,sans-serif;color:#bbb;font-variant-numeric:tabular-nums;pointer-events:none;transition:opacity .3s}
 #tally{display:flex;align-items:center;gap:8px}
 #tally i{width:10px;height:10px;border-radius:50%;background:#555}
 #stage.live #tally i{background:var(--tally);box-shadow:0 0 10px var(--tally)}
-#bar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:12px max(12px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.85) 35%);transition:opacity .3s}
+#bar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:12px max(12px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.88) 30%);transition:opacity .3s}
 #stage.live.idle #bar,#stage.live.idle #hud{opacity:0}
-#bar button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:12px;min-width:48px;min-height:48px;padding:0 12px;font:600 15px "Atkinson Hyperlegible",system-ui,sans-serif;cursor:pointer;font-variant-numeric:tabular-nums}
-#bar button.main{background:var(--tally);border-color:var(--tally);min-width:84px}
+#bar button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:12px;min-width:44px;min-height:48px;padding:0 10px;font:600 15px "Atkinson Hyperlegible",system-ui,sans-serif;cursor:pointer;font-variant-numeric:tabular-nums}
+#bar button.main{background:var(--tally);border-color:var(--tally);min-width:78px}
 #bar button[aria-pressed=true]{background:#fff;color:#000}
+#stage.voice .fixedonly,#stage.fixed .voiceonly{display:none}
+#msg{flex-basis:100%;text-align:center;color:#ffd2cd;font-size:15px;margin:0 0 4px;background:#1a1a1a;border-radius:10px;padding:8px 12px}
+#stage:not(.live) #heard{display:none}
+#heard{position:absolute;left:0;right:0;text-align:center;color:#9a9a9a;font-size:15px;padding:0 16px 6px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #count{position:absolute;inset:0;display:grid;place-items:center;font:700 min(40vw,240px)/1 Archivo,system-ui,sans-serif;color:var(--tally);background:rgba(0,0,0,.6);pointer-events:none}
-@media(prefers-reduced-motion:reduce){#bar{transition:none}}
+#sum{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,420px);background:#141414;border:1px solid #333;border-radius:18px;padding:22px;display:grid;gap:16px}
+#sum h3{margin:0;font:700 26px/1.1 Archivo,system-ui,sans-serif;letter-spacing:-.02em}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nums b{display:block;font:700 28px/1.1 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums span{font-size:13px;color:#aaa}
+#sum p{margin:0;color:#bbb;font-size:15px}
+#sum .acts{display:flex;gap:8px;flex-wrap:wrap}
+#sum button{flex:1;min-height:46px;border-radius:12px;border:1px solid #444;background:#222;color:#fff;font:600 15px "Atkinson Hyperlegible",system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+#sum button.main{background:var(--tally);border-color:var(--tally)}
+@media(prefers-reduced-motion:reduce){#bar,#hud,#text .w{transition:none}}
 @media(max-width:600px){.controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.controls .checks{grid-column:1/-1}}
 </style>
 </head>
@@ -94,38 +114,70 @@ input[type=range]{width:100%;accent-color:var(--tally);height:28px}
       <span>About <b id="sTime">0:00</b> at <b id="sWpm2">140</b> wpm</span>
       <span id="saved"></span>
     </div>
+    <div class="row">
+      <div class="seg" role="group" aria-label="Scrolling">
+        <button type="button" id="mVoice" aria-pressed="true">Follow my voice</button>
+        <button type="button" id="mFixed" aria-pressed="false">Fixed speed</button>
+      </div>
+      <select id="lang" aria-label="Speech language">
+        <option value="">Device language</option>
+        <option value="en-US">English (US)</option>
+        <option value="en-GB">English (UK)</option>
+        <option value="es-CO">Spanish (Colombia)</option>
+        <option value="es-MX">Spanish (Mexico)</option>
+        <option value="es-ES">Spanish (Spain)</option>
+        <option value="pt-BR">Portuguese (Brazil)</option>
+        <option value="fr-FR">French</option>
+      </select>
+    </div>
     <div class="controls">
-      <label class="f" for="wpm"><span>Speed <output id="oWpm">140 wpm</output></span><input type="range" id="wpm" min="60" max="260" step="5" value="140"></label>
+      <label class="f" for="wpm"><span>Target pace <output id="oWpm">140 wpm</output></span><input type="range" id="wpm" min="60" max="260" step="5" value="140"></label>
       <label class="f" for="size"><span>Text size <output id="oSize">44 px</output></span><input type="range" id="size" min="24" max="96" step="2" value="44"></label>
       <label class="f" for="width"><span>Line width <output id="oWidth">90%</output></span><input type="range" id="width" min="50" max="100" step="5" value="90"></label>
       <label class="f" for="line"><span>Reading line <output id="oLine">35%</output></span><input type="range" id="line" min="15" max="60" step="5" value="35"></label>
       <div class="checks">
         <label><input type="checkbox" id="mirror"> Mirror</label>
-        <label><input type="checkbox" id="countdown" checked> 3-2-1</label>
+        <label><input type="checkbox" id="countdown" checked> 3-2-1 (fixed speed)</label>
       </div>
     </div>
-    <button class="go" id="start" type="button">Start prompter</button>
-    <p class="hint">Lines starting with # become section labels. Text in [brackets] shows as a stage cue and isn't counted. In the prompter: tap to pause, drag to scroll, space or arrows on a keyboard.</p>
+    <button class="go" id="start" type="button">Start rehearsal</button>
+    <p class="hint">Follow my voice: the script moves when you say its words, holds while you ad-lib, and marks lines you skipped. # makes a section label; [brackets] are cues you don't say.</p>
   </div>
 </div>
 
-<div id="stage" hidden>
+<div id="stage" class="voice" hidden>
   <div id="roll"><div id="text"></div></div>
   <div class="fade t"></div><div class="fade b"></div>
   <div id="rline"></div>
-  <div id="hud"><span id="tally"><i></i><span id="state">Paused</span></span><span><span id="elapsed">0:00</span> · <span id="remain">0:00</span> left</span></div>
+  <div id="hud"><span id="tally"><i></i><span id="state">Mic off</span></span><span><span id="elapsed">0:00</span> · <span id="hudR">0:00 left</span></span></div>
+  <div id="heard" aria-live="off"></div>
   <div id="bar">
+    <p id="msg" hidden></p>
     <button id="bBack" type="button" aria-label="Back to start">⟲</button>
-    <button id="bSlower" type="button" aria-label="Slower">−</button>
-    <button id="bPlay" class="main" type="button">Play</button>
-    <button id="bFaster" type="button" aria-label="Faster">+</button>
-    <button id="bWpm" type="button" disabled style="opacity:1">140</button>
+    <button id="bSlower" class="fixedonly" type="button" aria-label="Slower">−</button>
+    <button id="bPlay" class="main" type="button">Listen</button>
+    <button id="bFaster" class="fixedonly" type="button" aria-label="Faster">+</button>
+    <button id="bWpm" class="fixedonly" type="button" disabled style="opacity:1">140</button>
     <button id="bSmaller" type="button" aria-label="Smaller text">A−</button>
     <button id="bBigger" type="button" aria-label="Larger text">A+</button>
-    <button id="bMirror" type="button" aria-pressed="false">Mirror</button>
+    <button id="bMirror" type="button" aria-pressed="false" aria-label="Mirror text">Flip</button>
     <button id="bExit" type="button">Done</button>
   </div>
   <div id="count" hidden></div>
+  <div id="sum" hidden>
+    <h3>Run complete</h3>
+    <div class="nums">
+      <div><b id="rTime">0:00</b><span>time</span></div>
+      <div><b id="rWpm">0</b><span>words / min</span></div>
+      <div><b id="rCov">0%</b><span>of script said</span></div>
+    </div>
+    <p id="rNote"></p>
+    <div class="acts">
+      <button id="rReview" type="button">Review</button>
+      <button id="rAgain" class="main" type="button">Run again</button>
+      <button id="rEdit" type="button">Edit script</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -146,71 +198,181 @@ Where we had shade and steady flow, survival stayed high. Where we didn't, it fe
 So what do we do with that? I'd like us to shift effort toward the sites that can carry it, and stop spreading ourselves thin. [slow down]
 
 That's it from me. I'm happy to take questions.`;
-const cfg={wpm:store.get('wpm',140),size:store.get('size',44),width:store.get('width',90),line:store.get('line',35),mirror:store.get('mirror',false),countdown:store.get('countdown',true)};
+const cfg={wpm:store.get('wpm',140),size:store.get('size',44),width:store.get('width',90),line:store.get('line',35),mirror:store.get('mirror',false),countdown:store.get('countdown',true),mode:store.get('mode','voice'),lang:store.get('lang','')};
 const ta=$('script');ta.value=store.get('script',SAMPLE);
+const WRE=/[\p{L}\p{N}][\p{L}\p{N}'’\-]*/gu;
 const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const spoken=t=>t.replace(/\[[^\]]*\]/g,' ').replace(/^\s*#.*$/gm,' ');
-const countWords=t=>(spoken(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’\-]*/gu)||[]).length;
+const countWords=t=>(spoken(t).match(WRE)||[]).length;
 function stats(){const w=countWords(ta.value);$('sWords').textContent=w;$('sTime').textContent=fmt(w/cfg.wpm*60);$('sWpm2').textContent=cfg.wpm}
 let saveT;ta.addEventListener('input',()=>{stats();clearTimeout(saveT);saveT=setTimeout(()=>{store.set('script',ta.value);$('saved').textContent='Saved on this device'},400)});
-$('clear').onclick=()=>{if($('clear').dataset.armed){ta.value='';store.set('script','');stats();delete $('clear').dataset.armed;$('clear').textContent='Clear';ta.focus()}else{$('clear').dataset.armed=1;$('clear').textContent='Tap again to clear';setTimeout(()=>{delete $('clear').dataset.armed;$('clear').textContent='Clear'},3000)}};
+$('clear').onclick=()=>{const c=$('clear');if(c.dataset.armed){ta.value='';store.set('script','');stats();delete c.dataset.armed;c.textContent='Clear';ta.focus()}else{c.dataset.armed=1;c.textContent='Tap again to clear';setTimeout(()=>{delete c.dataset.armed;c.textContent='Clear'},3000)}};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{ta.value=t;store.set('script',t);stats()});e.target.value=''};
 const sliders={wpm:v=>v+' wpm',size:v=>v+' px',width:v=>v+'%',line:v=>v+'%'};
 for(const k in sliders){const el=$(k),out=$('o'+k[0].toUpperCase()+k.slice(1));el.value=cfg[k];out.textContent=sliders[k](cfg[k]);el.oninput=()=>{cfg[k]=+el.value;out.textContent=sliders[k](cfg[k]);store.set(k,cfg[k]);stats()}}
 $('mirror').checked=cfg.mirror;$('mirror').onchange=e=>{cfg.mirror=e.target.checked;store.set('mirror',cfg.mirror)};
 $('countdown').checked=cfg.countdown;$('countdown').onchange=e=>{cfg.countdown=e.target.checked;store.set('countdown',cfg.countdown)};
-stats();
+$('lang').value=cfg.lang;$('lang').onchange=e=>{cfg.lang=e.target.value;store.set('lang',cfg.lang)};
+function setMode(m){cfg.mode=m;store.set('mode',m);$('mVoice').setAttribute('aria-pressed',m==='voice');$('mFixed').setAttribute('aria-pressed',m==='fixed');$('lang').hidden=m!=='voice'}
+$('mVoice').onclick=()=>setMode('voice');$('mFixed').onclick=()=>setMode('fixed');
+setMode(cfg.mode);stats();
 
-// prompter
+// ---- script rendering: every spoken word is a span with an index
 const stage=$('stage'),roll=$('roll'),text=$('text');
-let pos=0,playing=false,last=0,elapsed=0,words=1,pxPerWord=1,lock=null,raf=0,idleT;
+const NUM={'0':'zero','1':'one','2':'two','3':'three','4':'four','5':'five','6':'six','7':'seven','8':'eight','9':'nine','10':'ten','11':'eleven','12':'twelve','13':'thirteen','14':'fourteen','15':'fifteen','16':'sixteen','17':'seventeen','18':'eighteen','19':'nineteen','20':'twenty'};
+const norm=w=>{w=w.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/['’\-]/g,'');return NUM[w]||w};
+const toWords=t=>(String(t).match(WRE)||[]).map(norm);
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toks=[],spans=[];
+function wordsHtml(seg){let out='',last=0;for(const m of seg.matchAll(WRE)){out+=esc(seg.slice(last,m.index))+'<span class="w" data-i="'+toks.length+'">'+esc(m[0])+'</span>';toks.push(norm(m[0]));last=m.index+m[0].length}return out+esc(seg.slice(last))}
 function render(){
-  const blocks=ta.value.replace(/\r/g,'').split(/\n\s*\n/);
-  text.innerHTML=blocks.map(b=>b.split('\n').map(l=>{const h=l.match(/^\s*#+\s*(.*)$/);return h?'<h2>'+esc(h[1])+'</h2>':l.trim()?'<p>'+esc(l).replace(/\[([^\]]*)\]/g,'<span class="cue">[$1]</span>')+'</p>':''}).join('')).join('')||'<p>No script yet.</p>';
-  words=Math.max(1,countWords(ta.value));
+  toks=[];
+  const lines=ta.value.replace(/\r/g,'').split('\n');
+  text.innerHTML=lines.map(l=>{const h=l.match(/^\s*#+\s*(.*)$/);if(h)return '<h2>'+esc(h[1])+'</h2>';if(!l.trim())return '';
+    return '<p>'+l.split(/(\[[^\]]*\])/).map((s,i)=>i%2?'<span class="cue">'+esc(s)+'</span>':wordsHtml(s)).join('')+'</p>'}).join('')||'<p>No script yet.</p>';
+  spans=[...text.querySelectorAll('.w')];
 }
+
+// ---- matching what was heard to where you are
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+function same(a,b){if(a===b)return true;if(a.length<4||b.length<4)return false;if(a.startsWith(b)||b.startsWith(a))return Math.abs(a.length-b.length)<=3;return lev(a,b)<=(Math.min(a.length,b.length)>=7?2:1)}
+const weight=w=>w.length>3?1:.5;
+let cursor=-1,heard=[],partial=[];
+function align(){
+  const h=heard.concat(partial).slice(-8);if(!h.length||!toks.length)return;
+  const last=h.length-1,lo=Math.max(0,cursor-30),hi=Math.min(toks.length-1,cursor+40);
+  let best=null;
+  for(let j=lo;j<=hi;j++){
+    let k=last;
+    if(!same(toks[j],h[k])){if(k>0&&same(toks[j],h[k-1]))k--;else continue}
+    let i=j,score=0;
+    for(;k>=0&&i>=0;k--){for(let m=i;m>=Math.max(0,i-2);m--){if(same(toks[m],h[k])){score+=weight(toks[m]);i=m-1;break}}}
+    const d=j-cursor;
+    const ok=d===0||(d>0&&d<=3&&score>=1)||(d>0&&score>=2)||(d<0&&score>=3.5);
+    if(!ok)continue;
+    const s=score-(d<0?1.5:0)-Math.max(0,d-4)*.04;
+    if(!best||s>best.s+1e-9||(Math.abs(s-best.s)<1e-9&&Math.abs(d)<Math.abs(best.d)))best={j,s,d};
+  }
+  if(best&&best.d!==0)moveTo(best.j);
+}
+function moveTo(j){
+  if(j>cursor){
+    // walk back through everything recently heard to find where this stretch of speech began
+    const h=heard.concat(partial);let i=j,e=j;
+    for(let k=h.length-1;k>=0&&i>cursor;k--){for(let m=i;m>=Math.max(cursor+1,i-2);m--){if(same(toks[m],h[k])){e=m;i=m-1;break}}}
+    const gap=e-cursor-1;
+    for(let i=cursor+1;i<=j;i++){const miss=gap>3&&i<e;spans[i].classList.toggle('miss',miss);spans[i].classList.toggle('said',!miss)}
+  }
+  else for(let i=j+1;i<=cursor;i++)spans[i].classList.remove('said','miss');
+  spans[cursor]?.classList.remove('now');cursor=j;spans[j].classList.add('now');
+  target=spans[j].offsetTop-stage.clientHeight*cfg.line/100-4;
+  if(cursor>=toks.length-1)setTimeout(finish,600);
+}
+
+// ---- prompter state
+let pos=0,target=0,playing=false,listening=false,elapsed=0,pxPerWord=1,lock=null,idleT,counting=0,lastT=0,loop=0;
 function layout(){
+  stage.classList.toggle('voice',cfg.mode==='voice');stage.classList.toggle('fixed',cfg.mode==='fixed');
   stage.style.setProperty('--rl',cfg.line+'%');
   text.style.fontSize=cfg.size+'px';text.style.width=cfg.width+'%';
   const H=stage.clientHeight,rl=H*cfg.line/100;
   text.style.paddingTop=rl+'px';text.style.paddingBottom=(H-rl)+'px';
-  const body=text.scrollHeight-H; pxPerWord=Math.max(1,body/words);
+  pxPerWord=Math.max(1,(text.scrollHeight-H)/Math.max(1,toks.length));
   $('bWpm').textContent=cfg.wpm+' wpm';$('bMirror').setAttribute('aria-pressed',cfg.mirror);
-  stage.classList.toggle('mirror',cfg.mirror);draw();
+  $('heard').style.bottom=$('bar').offsetHeight+'px';
+  if(cursor>=0)target=spans[cursor].offsetTop-rl-4;
+  draw();
 }
 const maxPos=()=>Math.max(0,text.scrollHeight-stage.clientHeight);
-function draw(){pos=Math.min(Math.max(pos,0),maxPos());roll.style.transform='translateY('+(-pos)+'px)'+(cfg.mirror?' scaleX(-1)':'');
-  $('elapsed').textContent=fmt(elapsed);const left=(maxPos()-pos)/pxPerWord/cfg.wpm*60;$('remain').textContent=fmt(left)}
-function tick(t){if(!playing)return;const dt=Math.min(.1,(t-last)/1000);last=t;elapsed+=dt;pos+=pxPerWord*cfg.wpm/60*dt;draw();if(pos>=maxPos()){pause();$('state').textContent='End'}else raf=requestAnimationFrame(tick)}
+function draw(){
+  pos=Math.min(Math.max(pos,0),maxPos());
+  roll.style.transform='translateY('+(-pos)+'px)'+(cfg.mirror?' scaleX(-1)':'');
+  $('elapsed').textContent=fmt(elapsed);
+  if(cfg.mode==='fixed')$('hudR').textContent=fmt((maxPos()-pos)/pxPerWord/cfg.wpm*60)+' left';
+  else $('hudR').textContent=(elapsed>5?Math.round(said()/elapsed*60):'–')+' wpm';
+}
+const said=()=>text.querySelectorAll('.w.said').length;
+function frame(t){
+  const dt=Math.min(.1,(t-lastT)/1000);lastT=t;
+  if(cfg.mode==='fixed'&&playing){elapsed+=dt;pos+=pxPerWord*cfg.wpm/60*dt;target=pos;if(pos>=maxPos()){pause();$('state').textContent='End'}}
+  else{if(listening)elapsed+=dt;if(!drag)pos+=(target-pos)*(1-Math.exp(-dt*5))}
+  draw();
+  if(!stage.hidden)loop=requestAnimationFrame(frame);
+}
 async function wake(on){try{if(on&&navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}else if(!on&&lock){await lock.release();lock=null}}catch(e){}}
-function play(){if(playing)return;if(pos>=maxPos())pos=0;playing=true;stage.classList.add('live');$('state').textContent='Live';$('bPlay').textContent='Pause';last=performance.now();raf=requestAnimationFrame(tick);wake(true);poke()}
-function pause(){playing=false;cancelAnimationFrame(raf);stage.classList.remove('live','idle');$('state').textContent='Paused';$('bPlay').textContent='Play'}
-let counting=0;
+function poke(){stage.classList.remove('idle');clearTimeout(idleT);if(playing||listening)idleT=setTimeout(()=>stage.classList.add('idle'),2500)}
+function say(m){$('msg').textContent=m||'';$('msg').hidden=!m;$('heard').style.bottom=$('bar').offsetHeight+'px'}
+
+// fixed-speed mode
+function play(){if(playing)return;if(pos>=maxPos())pos=0;playing=true;stage.classList.add('live');$('state').textContent='Rolling';$('bPlay').textContent='Pause';wake(true);poke()}
+function pause(){playing=false;stage.classList.remove('live','idle');$('state').textContent='Paused';$('bPlay').textContent='Play'}
 function startWithCount(){if(!cfg.countdown){play();return}const c=$('count');let n=3;c.hidden=false;c.textContent=n;clearInterval(counting);counting=setInterval(()=>{n--;if(n<=0){clearInterval(counting);counting=0;c.hidden=true;play()}else c.textContent=n},800)}
-function toggle(){if(counting){clearInterval(counting);counting=0;$('count').hidden=true;return}playing?pause():(elapsed>0||pos>0?play():startWithCount())}
-function poke(){stage.classList.remove('idle');clearTimeout(idleT);if(playing)idleT=setTimeout(()=>stage.classList.add('idle'),2500)}
+
+// voice mode: claude.ai dictation when offered, else the browser's own speech recognition
+let dict=null,rec=null,want=false;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const FAIL={not_granted:'The microphone is blocked here. Allow it for this page, or open the copy hosted on GitHub Pages.',unsupported:"This browser can't do speech recognition. Try Chrome or Safari, or switch to fixed speed.",unavailable:"Voice follow isn't offered in this view. Open the GitHub Pages copy, or switch to fixed speed.",rate_limited:'Speech service is busy. Tap Listen again in a moment.',hidden:'Listening stopped when the screen was hidden. Tap Listen to carry on.',time_limit:'Listening timed out. Tap Listen to carry on.'};
+function micFail(code){want=false;setListening(false);say(FAIL[code]||'Speech recognition stopped. Tap Listen to try again.')}
+function setListening(on){listening=on;stage.classList.toggle('live',on);$('state').textContent=on?'Listening':'Mic off';$('bPlay').textContent=on?'Stop':'Listen';if(on){say('');wake(true);poke()}else stage.classList.remove('idle')}
+function onHeard(finalText,interim){if(finalText){heard.push(...toWords(finalText));heard=heard.slice(-40)}partial=toWords(interim||'');$('heard').textContent=heard.concat(partial).slice(-8).join(' ');align()}
+try{window.claude?.use?.('dictation').then(d=>{if(!d)return;dict=d;d.onPartial(({text})=>onHeard('',text));d.onFinal(({text})=>onHeard(text,''));d.onState(({state,reason})=>{if(state==='idle'){const r=reason;setListening(false);if(want&&r&&r!=='stopped'&&r!=='viewer_stopped')micFail(r);want=false}else setListening(true)})}).catch(()=>{})}catch(e){}
+function listen(){
+  want=true;heard=[];partial=[];
+  if(dict){dict.start(cfg.lang?{language:cfg.lang}:undefined).catch(e=>micFail(e&&e.code));return}
+  if(!SR){micFail('unsupported');return}
+  try{rec=new SR()}catch(e){micFail('unsupported');return}
+  rec.lang=cfg.lang||navigator.language||'en-US';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
+  rec.onstart=()=>setListening(true);
+  rec.onresult=e=>{let fin='',interim='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=' '+r[0].transcript;else interim+=' '+r[0].transcript}onHeard(fin,interim)};
+  rec.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error))micFail('not_granted')};
+  rec.onend=()=>{if(want){setTimeout(()=>{if(want)try{rec.start()}catch(e){}},150)}else setListening(false)};
+  try{rec.start()}catch(e){micFail('upstream_error')}
+}
+function stopListen(){want=false;try{dict&&dict.active()&&dict.stop().catch(()=>{})}catch(e){}try{rec&&rec.stop()}catch(e){}setListening(false)}
+
+function toggle(){
+  if(!$('sum').hidden)return;
+  if(cfg.mode==='voice'){listening||want?stopListen():listen();return}
+  if(counting){clearInterval(counting);counting=0;$('count').hidden=true;return}
+  playing?pause():(elapsed>0||pos>0?play():startWithCount());
+}
+function reset(){stopListen();pause();spans.forEach(s=>s.classList.remove('said','miss','now'));cursor=-1;pos=target=0;elapsed=0;heard=[];partial=[];$('heard').textContent='';$('sum').hidden=true;say(cfg.mode==='voice'?'Tap Listen and start talking. The script follows you.':'')}
+function finish(){
+  if(cfg.mode!=='voice'||$('sum').hidden===false)return;stopListen();
+  const s=said(),miss=text.querySelectorAll('.w.miss').length;
+  $('rTime').textContent=fmt(elapsed);$('rWpm').textContent=elapsed>5?Math.round(s/elapsed*60):'–';$('rCov').textContent=Math.round(s/Math.max(1,toks.length)*100)+'%';
+  $('rNote').textContent=miss?miss+' words were skipped or paraphrased. They\'re underlined in red: tap Review and drag back to find them.':'You hit every part of the script.';
+  $('sum').hidden=false;
+}
 function setWpm(d){cfg.wpm=Math.min(260,Math.max(60,cfg.wpm+d));store.set('wpm',cfg.wpm);$('wpm').value=cfg.wpm;$('oWpm').textContent=cfg.wpm+' wpm';stats();layout();poke()}
-function setSize(d){const ratio=pos/Math.max(1,maxPos());cfg.size=Math.min(96,Math.max(24,cfg.size+d));store.set('size',cfg.size);$('size').value=cfg.size;$('oSize').textContent=cfg.size+' px';layout();pos=ratio*maxPos();draw();poke()}
-$('start').onclick=()=>{render();stage.hidden=false;pos=0;elapsed=0;layout();pause();try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}startWithCount()};
-function exit(){pause();if(counting){clearInterval(counting);counting=0;$('count').hidden=true}stage.hidden=true;wake(false);try{document.fullscreenElement&&document.exitFullscreen().catch(()=>{})}catch(e){}}
+function setSize(d){const r=pos/Math.max(1,maxPos());cfg.size=Math.min(96,Math.max(24,cfg.size+d));store.set('size',cfg.size);$('size').value=cfg.size;$('oSize').textContent=cfg.size+' px';layout();if(cursor<0||cfg.mode==='fixed'){pos=target=r*maxPos()}else pos=target;draw();poke()}
+$('start').onclick=()=>{
+  render();stage.hidden=false;layout();reset();
+  $('bPlay').textContent=cfg.mode==='voice'?'Listen':'Play';$('state').textContent=cfg.mode==='voice'?'Mic off':'Paused';
+  try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}
+  lastT=performance.now();cancelAnimationFrame(loop);loop=requestAnimationFrame(frame);
+  if(cfg.mode==='fixed')startWithCount();
+};
+function exit(){stopListen();pause();if(counting){clearInterval(counting);counting=0;$('count').hidden=true}$('sum').hidden=true;stage.hidden=true;cancelAnimationFrame(loop);wake(false);try{document.fullscreenElement&&document.exitFullscreen().catch(()=>{})}catch(e){}}
 const btn=(id,f)=>$(id).addEventListener('click',e=>{e.stopPropagation();f()});
 btn('bPlay',toggle);btn('bExit',exit);btn('bSlower',()=>setWpm(-10));btn('bFaster',()=>setWpm(10));btn('bSmaller',()=>setSize(-4));btn('bBigger',()=>setSize(4));
-btn('bBack',()=>{pause();pos=0;elapsed=0;draw()});
+btn('bBack',reset);
 btn('bMirror',()=>{cfg.mirror=!cfg.mirror;store.set('mirror',cfg.mirror);$('mirror').checked=cfg.mirror;layout()});
-$('bar').addEventListener('pointerdown',e=>e.stopPropagation());
-// tap to pause, drag to scroll
+btn('rReview',()=>{$('sum').hidden=true;say('Reviewing. Drag to scroll; skipped words are underlined in red.')});btn('rAgain',reset);btn('rEdit',exit);
+for(const id of ['bar','sum'])$(id).addEventListener('pointerdown',e=>e.stopPropagation());
+// tap to start/stop, drag to scroll
 let drag=null;
 stage.addEventListener('pointerdown',e=>{drag={y:e.clientY,p:pos,moved:false};poke()});
-stage.addEventListener('pointermove',e=>{if(!drag)return;const dy=e.clientY-drag.y;if(Math.abs(dy)>8)drag.moved=true;if(drag.moved){pos=drag.p-dy;draw()}});
+stage.addEventListener('pointermove',e=>{if(!drag)return;const dy=e.clientY-drag.y;if(Math.abs(dy)>8)drag.moved=true;if(drag.moved){pos=target=drag.p-dy;draw()}});
 stage.addEventListener('pointerup',()=>{if(drag&&!drag.moved)toggle();drag=null});
 stage.addEventListener('pointercancel',()=>drag=null);
-stage.addEventListener('wheel',e=>{e.preventDefault();pos+=e.deltaY;draw();poke()},{passive:false});
+stage.addEventListener('wheel',e=>{e.preventDefault();pos=target=pos+e.deltaY;draw();poke()},{passive:false});
 document.addEventListener('keydown',e=>{if(stage.hidden||e.target===ta)return;const k=e.key;
   if(k===' '){e.preventDefault();toggle()}else if(k==='ArrowUp'){e.preventDefault();setWpm(10)}else if(k==='ArrowDown'){e.preventDefault();setWpm(-10)}
-  else if(k==='ArrowLeft'||k==='PageUp'){pos-=stage.clientHeight*.4;draw()}else if(k==='ArrowRight'||k==='PageDown'){pos+=stage.clientHeight*.4;draw()}else if(k==='Escape')exit();poke()});
-const ro=new ResizeObserver(()=>{if(!stage.hidden){const r=pos/Math.max(1,maxPos());layout();pos=r*maxPos();draw()}});ro.observe(stage);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&playing)wake(true)});
+  else if(k==='ArrowLeft'||k==='PageUp'){pos=target=pos-stage.clientHeight*.4}else if(k==='ArrowRight'||k==='PageDown'){pos=target=pos+stage.clientHeight*.4}else if(k==='Escape')exit();poke()});
+const ro=new ResizeObserver(()=>{if(!stage.hidden)layout()});ro.observe(stage);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(playing||listening))wake(true)});
+window.tpHear=(f,i)=>onHeard(f,i); // test hook: feed recognized text
 }
 </script>
 </body>

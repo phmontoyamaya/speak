@@ -1,4 +1,4 @@
 # speak
 
 - `index.html`: Ten Minutes Out Loud
-- `teleprompter.html`: phone teleprompter for rehearsing scripts
+- `teleprompter.html`: rehearsal teleprompter; follows your voice (browser speech recognition) or scrolls at a fixed pace
